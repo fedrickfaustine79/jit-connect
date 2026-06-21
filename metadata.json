@@ -1,0 +1,6 @@
+{
+  "name": "JIT Connect",
+  "description": "The ultimate university super-app connecting students, lecturers, academic activities, communication, and classroom management.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
