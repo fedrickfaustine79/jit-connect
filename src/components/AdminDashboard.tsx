@@ -49,7 +49,19 @@ interface AdminDashboardProps {
 
 export default function AdminDashboard({ currentUser, onLogout, onProfileUpdate }: AdminDashboardProps) {
   // Navigation State
-  const [activeTab, setActiveTab] = useState<'dashboard' | 'students' | 'lecturers' | 'classrooms' | 'assignments' | 'moderation' | 'broadcast' | 'profile' | 'settings'>('dashboard');
+  const [activeTab, setActiveTab] = useState<
+    | 'dashboard'
+    | 'students'
+    | 'lecturers'
+    | 'classrooms'
+    | 'assignments'
+    | 'moderation'
+    | 'broadcast'
+    | 'profile'
+    | 'settings'
+    | 'audit_logs'
+    | 'smtp_settings'
+  >('dashboard');
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
 
   // Administrative State Databases

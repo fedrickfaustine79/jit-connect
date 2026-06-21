@@ -8,19 +8,23 @@ import path from 'path';
 import crypto from 'crypto';
 import nodemailer from 'nodemailer';
 import { createServer as createViteServer } from 'vite';
-import { 
-  User, 
-  Classroom, 
-  Assignment, 
-  Submission, 
-  Resource, 
-  Announcement, 
-  Comment, 
-  Message, 
+import dotenv from 'dotenv';
+import {
+  User,
+  Classroom,
+  Assignment,
+  Submission,
+  Resource,
+  Announcement,
+  Comment,
+  Message,
   Notification,
   JITStats,
   AuditLog
 } from './src/types';
+
+dotenv.config();
+
 
 // Password Security and Support Utilities
 function hashPassword(password: string): string {
@@ -29,9 +33,10 @@ function hashPassword(password: string): string {
 
 // In-Memory password storage mapping
 let userPasswords: { [email: string]: string } = {
-  'fedrickfaustine79@gmail.com': hashPassword('Admin@123'),
-  'fjdigtech17@gmail.com': hashPassword('fjdigtech1712')
+  'fedrickfaustine79@gmail.com': hashPassword(process.env.DEFAULT_SUPER_ADMIN_PASSWORD || 'Admin@123'),
+  'fjdigtech17@gmail.com': hashPassword(process.env.DEFAULT_ADMIN_PASSWORD || 'fjdigtech1712')
 };
+
 
 // Simulated outbox log for security audits and verification of sent lecturer/user emails
 let simulatedEmails: { id: string; to: string; subject: string; body: string; sentAt: string; smtpStatus: string }[] = [];
@@ -98,18 +103,74 @@ let notifications: Notification[] = [];
 // Helper to check user roles and permissions
 async function startServer() {
   const app = express();
-  const PORT = 3000;
+
+  const PORT = process.env.PORT ? parseInt(process.env.PORT, 10) : 3000;
+
+  // ------------------------------
+  // Validation & Configuration
+  // ------------------------------
+  const API_BASE_URL = process.env.API_BASE_URL;
+  if (process.env.NODE_ENV === 'production') {
+    if (!API_BASE_URL) {
+      console.error('[CONFIG ERROR] NODE_ENV=production requires API_BASE_URL.');
+      // Do not crash the server because the API can still work,
+      // but log loudly so deployment is fixed.
+    }
+  }
+
 
   // Body Parsing configuration (support rich base64 file attachments)
   app.use(express.json({ limit: '50mb' }));
   app.use(express.urlencoded({ limit: '50mb', extended: true }));
 
+
+  // ==========================================
+  // Security Headers, CORS, and API Routing
+  // ==========================================
+
+  // CORS configuration
+  const corsOrigin = process.env.CORS_ORIGIN || '*';
+  const corsOptions = {
+    origin: corsOrigin === '*' ? true : corsOrigin,
+    credentials: true,
+    methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization'],
+  };
+
+  // Lazy import to avoid changing dependency list if not needed
+  // eslint-disable-next-line @typescript-eslint/no-var-requires
+  const cors = require('cors');
+  app.use(cors(corsOptions));
+
+  // Health checks should never be cached
+  app.disable('etag');
+
+  // If request is to an API route, make sure OPTIONS preflights are handled
+  app.options('/api/*', (req: any, res: any) => {
+    res.sendStatus(204);
+  });
+
   // ==========================================
   // API ROUTING ENDPOINTS
   // ==========================================
 
-  // 1. Authentication Endpoints
+
+  // ------------------------------
+  // Health check
+  // ------------------------------
+  app.get('/api/health', (req, res) => {
+    res.status(200).json({
+      ok: true,
+      timestamp: new Date().toISOString(),
+      service: 'jit-connect',
+    });
+  });
+
+  // ------------------------------
+  // Authentication Endpoints
+  // ------------------------------
   app.post('/api/auth/login', (req, res) => {
+
     try {
       const { email, password } = req.body;
       if (!email || !password) {
@@ -1473,11 +1534,32 @@ JIT Connect Operations`;
     app.use(vite.middlewares);
   } else {
     const distPath = path.join(process.cwd(), 'dist');
+
     app.use(express.static(distPath));
+
+    // IMPORTANT: Never return HTML for API routes.
+    // For any unknown API route, respond with JSON 404.
+    app.use('/api', (req, res) => {
+      res.status(404).json({
+        error: 'Not Found',
+        message: 'The requested API route does not exist.',
+        path: req.originalUrl,
+      });
+    });
+
+    // SPA fallback (non-API routes only)
     app.get('*', (req, res) => {
+      if (req.path.startsWith('/api')) {
+        return res.status(404).json({
+          error: 'Not Found',
+          message: 'The requested API route does not exist.',
+          path: req.originalUrl,
+        });
+      }
       res.sendFile(path.join(distPath, 'index.html'));
     });
   }
+
 
   app.listen(PORT, '0.0.0.0', () => {
     console.log(`[JIT Connect Core Engine] Booted on port http://localhost:${PORT}`);

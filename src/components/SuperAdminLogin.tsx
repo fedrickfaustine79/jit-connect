@@ -7,6 +7,7 @@ import React, { useState } from 'react';
 import { User } from '../types';
 import { Lock, Mail, Eye, EyeOff, ShieldCheck, ArrowLeft } from 'lucide-react';
 import JITLogo from './JITLogo';
+import { apiUrl } from '../api';
 
 interface SuperAdminLoginProps {
   onLoginSuccess: (token: string, user: User) => void;
@@ -30,7 +31,7 @@ export default function SuperAdminLogin({ onLoginSuccess, onBackToNormal }: Supe
     setLoading(true);
     setError('');
 
-    const requestUrl = '/api/auth/login';
+    const requestUrl = apiUrl('/api/auth/login');
     console.log(`[SUPER ADMIN LOGIN FETCH REQUEST] URL: ${requestUrl}, Email: ${email.trim()}`);
 
     try {

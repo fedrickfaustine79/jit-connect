@@ -3,6 +3,7 @@ import { motion } from 'motion/react';
 import { ShieldAlert, Lock, Eye, EyeOff, Loader2, CheckCircle2 } from 'lucide-react';
 import { User } from '../types';
 import JITLogo from './JITLogo';
+import { apiUrl } from '../api';
 
 interface ForcePasswordChangeProps {
   currentUser: User;
@@ -34,7 +35,7 @@ export default function ForcePasswordChange({ currentUser, onPasswordChanged, on
 
     setSubmitting(true);
     try {
-      const res = await fetch('/api/auth/change-password', {
+      const res = await fetch(apiUrl('/api/auth/change-password'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

@@ -5,7 +5,20 @@
 
 import React, { useState, useEffect } from 'react';
 import JITLogo from './JITLogo';
-import { Eye, EyeOff, Check, X, Shield, Lock, Mail, User, BookOpen, Key, UserSquare2 } from 'lucide-react';
+import {
+  Eye,
+  EyeOff,
+  Check,
+  X,
+  Shield,
+  Lock,
+  Mail,
+  User,
+  BookOpen,
+  Key,
+  UserSquare2,
+} from 'lucide-react';
+import { apiUrl } from '../api';
 
 interface AuthScreensProps {
   onLoginSuccess: (token: string, user: any) => void;
@@ -13,7 +26,7 @@ interface AuthScreensProps {
 
 export default function AuthScreens({ onLoginSuccess }: AuthScreensProps) {
   const [view, setView] = useState<'login' | 'register' | 'forgot'>('login');
-  
+
   // Login States
   const [loginEmail, setLoginEmail] = useState('');
   const [loginPassword, setLoginPassword] = useState('');
@@ -80,84 +93,33 @@ export default function AuthScreens({ onLoginSuccess }: AuthScreensProps) {
     setLoginError('');
     setLoginLoading(true);
 
-    const requestUrl = '/api/auth/login';
-    console.log(`[LOGIN FETCH REQUEST] URL: ${requestUrl}, Email: ${loginEmail}`);
+    const requestUrl = apiUrl('/api/auth/login');
 
     try {
       const response = await fetch(requestUrl, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: loginEmail, password: loginPassword })
+        body: JSON.stringify({ email: loginEmail, password: loginPassword }),
       });
 
-      console.log(`[LOGIN FETCH RESPONSE] Status: ${response.status}`);
-      const headersObj: { [key: string]: string } = {};
-      response.headers.forEach((val, key) => { headersObj[key] = val; });
-      console.log('[LOGIN FETCH RESPONSE] Headers:', headersObj);
-
       const rawText = await response.text();
-      console.log(`[LOGIN FETCH RESPONSE] Raw Body Prefix: ${rawText.substring(0, 300)}`);
 
       let data: any;
       try {
         data = JSON.parse(rawText);
-      } catch (jsonErr) {
-        console.error('[LOGIN FETCH RESPONSE] Could not parse JSON response body:', jsonErr);
-        throw new Error(`Server returned HTML/Invalid format instead of JSON. Raw: ${rawText.substring(0, 100)}`);
+      } catch {
+        throw new Error(
+          `Server returned non-JSON response. Raw: ${rawText.substring(0, 100)}`
+        );
       }
 
       if (!response.ok) {
         throw new Error(data.message || data.error || 'Login session credentials unauthorized.');
       }
+
       onLoginSuccess(data.token, data.user);
     } catch (err: any) {
-      console.error('[LOGIN ERROR DETECTED]', err);
       setLoginError(err.message || 'Incorrect email or password.');
-    } finally {
-      setLoginLoading(false);
-    }
-  };
-
-  // Quick Account selector for testing credentials easily
-  const triggerQuickLogin = async (email: string) => {
-    setLoginEmail(email);
-    setLoginPassword('password');
-    setLoginError('');
-    setLoginLoading(true);
-
-    const requestUrl = '/api/auth/login';
-    console.log(`[QUICK LOGIN FETCH REQUEST] URL: ${requestUrl}, Email: ${email}`);
-
-    try {
-      const response = await fetch(requestUrl, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password: 'password' })
-      });
-
-      console.log(`[QUICK LOGIN FETCH RESPONSE] Status: ${response.status}`);
-      const headersObj: { [key: string]: string } = {};
-      response.headers.forEach((val, key) => { headersObj[key] = val; });
-      console.log('[QUICK LOGIN FETCH RESPONSE] Headers:', headersObj);
-
-      const rawText = await response.text();
-      console.log(`[QUICK LOGIN FETCH RESPONSE] Raw Body Prefix: ${rawText.substring(0, 300)}`);
-
-      let data: any;
-      try {
-        data = JSON.parse(rawText);
-      } catch (jsonErr) {
-        console.error('[QUICK LOGIN FETCH RESPONSE] Could not parse JSON response body:', jsonErr);
-        throw new Error(`Server returned HTML/Invalid format instead of JSON. Raw: ${rawText.substring(0, 100)}`);
-      }
-
-      if (!response.ok) {
-        throw new Error(data.message || data.error || 'Quick authentication rejected.');
-      }
-      onLoginSuccess(data.token, data.user);
-    } catch (err: any) {
-      console.error('[QUICK LOGIN ERROR DETECTED]', err);
-      setLoginError(err.message);
     } finally {
       setLoginLoading(false);
     }
@@ -178,7 +140,7 @@ export default function AuthScreens({ onLoginSuccess }: AuthScreensProps) {
     setRegLoading(true);
 
     try {
-      const response = await fetch('/api/auth/register', {
+      const response = await fetch(apiUrl('/api/auth/register'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -186,13 +148,15 @@ export default function AuthScreens({ onLoginSuccess }: AuthScreensProps) {
           email: regEmail,
           password: regPassword,
           role: 'student',
-          department: regDept
-        })
+          department: regDept,
+        }),
       });
+
       const data = await response.json();
       if (!response.ok) {
         throw new Error(data.error || 'Registration failed.');
       }
+
       setRegSuccess('Registration completed! Automatically entering dashboard...');
       setTimeout(() => {
         onLoginSuccess(data.token, data.user);
@@ -216,12 +180,10 @@ export default function AuthScreens({ onLoginSuccess }: AuthScreensProps) {
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-brand-gray px-4 py-16 text-brand-black relative overflow-hidden" id="jit-auth-flow-main">
-      {/* Dynamic Backing Elements */}
       <div className="absolute top-[20%] left-[15%] h-80 w-80 rounded-full bg-brand-navy/5 blur-[130px]" />
       <div className="absolute bottom-[20%] right-[15%] h-96 w-96 rounded-full bg-brand-orange/5 blur-[130px]" />
 
       <div className="relative w-full max-w-md rounded-2xl border border-slate-200/80 bg-white p-8 shadow-xl z-10" id="jit-auth-card">
-        {/* Logo and Header Block */}
         <div className="mb-6 flex flex-col items-center">
           <JITLogo size={85} showText={false} light={false} />
           <h1 className="mt-4 text-3xl font-black tracking-tight text-brand-navy">JIT Connect</h1>
@@ -232,7 +194,6 @@ export default function AuthScreens({ onLoginSuccess }: AuthScreensProps) {
           </p>
         </div>
 
-        {/* ==================== VIEW: LOGIN ==================== */}
         {view === 'login' && (
           <form onSubmit={handleLoginSubmit} className="space-y-4" id="jit-login-form">
             {loginError && (
@@ -300,8 +261,6 @@ export default function AuthScreens({ onLoginSuccess }: AuthScreensProps) {
               {loginLoading ? 'Authenticating...' : 'Sign In'}
             </button>
 
-
-
             <p className="mt-4 text-center text-xs text-slate-500 font-medium" id="register-trigger-row">
               Don't have an academic account?{' '}
               <button
@@ -329,7 +288,6 @@ export default function AuthScreens({ onLoginSuccess }: AuthScreensProps) {
           </form>
         )}
 
-        {/* ==================== VIEW: REGISTER ==================== */}
         {view === 'register' && (
           <form onSubmit={handleRegisterSubmit} className="space-y-4" id="jit-register-form">
             {regError && (
@@ -405,7 +363,10 @@ export default function AuthScreens({ onLoginSuccess }: AuthScreensProps) {
                   <button
                     type="button"
                     className="absolute top-1/2 right-2.5 -translate-y-1/2 text-slate-400 hover:text-slate-600"
-                    onClick={(e) => { e.preventDefault(); setRegShowPassword(!regShowPassword); }}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      setRegShowPassword(!regShowPassword);
+                    }}
                     id="reg-password-eye"
                   >
                     {regShowPassword ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
@@ -414,7 +375,6 @@ export default function AuthScreens({ onLoginSuccess }: AuthScreensProps) {
               </div>
             </div>
 
-            {/* Password strength visual tracker bar */}
             {regPassword && (
               <div className="space-y-1" id="reg-password-strength-panel">
                 <div className="flex items-center justify-between text-[10px]">
@@ -453,7 +413,6 @@ export default function AuthScreens({ onLoginSuccess }: AuthScreensProps) {
           </form>
         )}
 
-        {/* ==================== VIEW: FORGOT PASSWORD ==================== */}
         {view === 'forgot' && (
           <form onSubmit={handleForgotSubmit} className="space-y-4" id="jit-forgot-form">
             {forgotSubmitted ? (
@@ -463,7 +422,8 @@ export default function AuthScreens({ onLoginSuccess }: AuthScreensProps) {
                 </div>
                 <h3 className="text-md font-bold text-brand-navy">Reset Link Despatched!</h3>
                 <p className="text-xs text-slate-500 leading-relaxed font-medium">
-                  We have forwarded an authentication code verification link directly to <span className="text-brand-black font-bold">{forgotEmail}</span>. Please verify your portal updates shortly.
+                  We have forwarded an authentication code verification link directly to{' '}
+                  <span className="text-brand-black font-bold">{forgotEmail}</span>. Please verify your portal updates shortly.
                 </p>
                 <button
                   type="button"
@@ -472,7 +432,6 @@ export default function AuthScreens({ onLoginSuccess }: AuthScreensProps) {
                     setForgotSubmitted(false);
                   }}
                   className="w-full rounded-lg bg-brand-orange py-2.5 text-xs font-semibold text-white transition hover:bg-brand-orange/95 cursor-pointer"
-                  id="forgot-return-btn"
                 >
                   Return to Portal Login
                 </button>
@@ -505,14 +464,12 @@ export default function AuthScreens({ onLoginSuccess }: AuthScreensProps) {
                     type="button"
                     onClick={() => setView('login')}
                     className="flex-1 rounded-lg border border-slate-200 bg-slate-50 py-2.5 text-xs font-bold text-slate-500 hover:text-brand-black hover:bg-slate-100 transition cursor-pointer"
-                    id="forgot-cancel-btn"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
                     className="flex-1 rounded-lg bg-brand-orange py-2.5 text-xs font-bold text-white shadow-sm hover:bg-brand-orange/95 transition cursor-pointer"
-                    id="forgot-submit-btn"
                   >
                     Request Reset
                   </button>
@@ -525,3 +482,4 @@ export default function AuthScreens({ onLoginSuccess }: AuthScreensProps) {
     </div>
   );
 }
+
